@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Enerji İzleme</title>
+<style>
+.viz-root{color-scheme:light;--bg:#f4f4f2;--surface-1:#ffffff;--border:#e4e4e0;--grid:#ececea;--text-primary:#191919;--text-secondary:#666666;--btn:#f0f0ee;--sel:#191919;--sel-t:#ffffff;
+--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--s6:#008a17;--good:#0aac23;--crit:#dc3c3d}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;--bg:#0f0f0f;--surface-1:#191919;--border:#2c2c2c;--grid:#262626;--text-primary:#efefef;--text-secondary:#9c9c9c;--btn:#242424;--sel:#efefef;--sel-t:#191919;
+--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23}}
+:root[data-theme="dark"] .viz-root{color-scheme:dark;--bg:#0f0f0f;--surface-1:#191919;--border:#2c2c2c;--grid:#262626;--text-primary:#efefef;--text-secondary:#9c9c9c;--btn:#242424;--sel:#efefef;--sel-t:#191919;
+--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23}
+*{box-sizing:border-box}html,body{margin:0}
+body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.viz-root{background:var(--bg);color:var(--text-primary);min-height:100vh;padding:16px}
+.wrap{max-width:1120px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-bottom:12px}
+h1{font-size:22px;margin:0;font-weight:700}
+.sub{font-size:12px;color:var(--text-secondary)}
+.badge{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--border);background:var(--surface-1);color:var(--text-secondary);margin-left:auto}
+nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px}
+nav a{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;text-decoration:none;color:var(--text-primary);background:var(--surface-1);border:1px solid var(--border);padding:7px 13px;border-radius:999px;font-size:14px}
+nav a.on{background:var(--sel);color:var(--sel-t);border-color:var(--sel)}
+.key{width:14px;height:4px;border-radius:2px;flex:none;display:inline-block}
+.panel,.tile,.card{background:var(--surface-1);border:1px solid var(--border);border-radius:12px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+.tile{padding:11px 13px;min-width:0}
+.tile .l{font-size:12.5px;color:var(--text-secondary)}
+.tile .v{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.4px;white-space:nowrap}
+.tile .v small{font-size:13px;font-weight:500;color:var(--text-secondary);margin-left:3px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px}
+.card{padding:14px;display:flex;flex-direction:column;gap:10px}
+.ch{display:flex;align-items:center;gap:8px}
+.ch h2{font-size:16px;margin:0}
+.st{margin-left:auto;font-size:12px;color:var(--text-secondary);white-space:nowrap}
+.st i{font-style:normal;margin-right:4px}.st.ok i{color:var(--good)}.st.no i{color:var(--crit)}
+.hero{font-size:32px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.6px;line-height:1.1}
+.hero small{font-size:15px;font-weight:500;color:var(--text-secondary);margin-left:4px}
+.hl{font-size:12px;color:var(--text-secondary)}
+dl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0}
+dt{font-size:12px;color:var(--text-secondary)}dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+dd small{font-weight:400;color:var(--text-secondary);margin-left:2px}
+.split small{margin-left:3px;font-weight:500;color:var(--text-secondary)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px solid var(--border);padding-top:9px}
+.btn{display:block;text-align:center;text-decoration:none;color:var(--text-primary);background:var(--btn);border:1px solid var(--border);border-radius:8px;padding:8px;font-size:14px;cursor:pointer;font:inherit}
+.panel{padding:14px;margin-bottom:12px}
+.panel h3{margin:0 0 2px;font-size:15px}
+.panel .hl{margin-bottom:6px}
+.sh{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:12px}
+.sh h2{margin:0;font-size:20px}
+.filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
+.seg{display:inline-flex;background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:3px}
+.seg button{font:inherit;font-size:14px;border:0;background:transparent;color:var(--text-primary);padding:6px 13px;border-radius:7px;cursor:pointer}
+.seg button.on{background:var(--sel);color:var(--sel-t)}
+.per{display:inline-flex;align-items:center;gap:4px;background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:3px}
+.per button{font:inherit;font-size:16px;border:0;background:transparent;color:var(--text-primary);width:32px;height:30px;border-radius:7px;cursor:pointer}
+.per button:disabled{opacity:.3;cursor:default}
+.per span{min-width:130px;text-align:center;font-weight:600;font-size:14px}
+input[type=date]{font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--border);border-radius:10px;background:var(--surface-1);color:var(--text-primary)}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.charts .panel{margin:0}
+svg{display:block;width:100%;height:220px}
+.ax{font-size:11px;fill:var(--text-secondary)}
+.tip{position:fixed;pointer-events:none;background:var(--surface-1);color:var(--text-primary);border:1px solid var(--border);border-radius:8px;padding:7px 10px;font-size:12.5px;box-shadow:0 4px 14px rgba(0,0,0,.16);display:none;z-index:9;max-width:240px}
+.tip b{font-size:14px;font-variant-numeric:tabular-nums}.tip .t{color:var(--text-secondary);margin-bottom:2px}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}th{color:var(--text-secondary);font-weight:600}
+.tw{overflow-x:auto}
+.msg{padding:14px;border-radius:12px;border:1px solid var(--border);background:var(--surface-1);margin-bottom:12px}
+.note{font-size:12px;color:var(--text-secondary);margin:14px 0 4px}
+@media (max-width:900px){.cards{grid-template-columns:1fr}.charts{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:420px){.tile .v{font-size:20px}.per span{min-width:104px}}
+</style>
+</head>
+<body>
+<div class="viz-root">
+<div class="wrap">
+  <header>
+    <div><h1>Enerji İzleme</h1><div class="sub" id="sub">Yükleniyor…</div></div>
+    <span class="badge" id="badge"></span>
+  </header>
+  <nav id="nav"></nav>
+  <main id="app"></main>
+  <p class="note" id="foot"></p>
+</div>
+<div class="tip" id="tip"></div>
+</div>
+<script>
+/* ================== AYARLAR (Kurulum rehberi Adım 5) ================== */
+const SUPABASE_URL = "https://mfcalzotgytrquohufnv.supabase.co";
+const SUPABASE_KEY = "sb_publishable_zdspVkpDIL7c6c1V74ngqg_eCIbElID";
+/* ===================================================================== */
+
+(function () {
+const DEMO = SUPABASE_URL.indexOf('PROJE_KODUNUZ') >= 0 || SUPABASE_KEY.indexOf('SUPABASE_PUBLISHABLE') >= 0;
+const TZ = 'Europe/Istanbul';
+const RENK = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--s6)'];
+const AY = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+const AY_UZUN = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+const ARALIK_AD = { hour: 'Saatlik', day: 'Günlük', month: 'Aylık' };
+const nf = d => new Intl.NumberFormat('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const F = [nf(0), nf(1), nf(2), nf(3)];
+const $ = id => document.getElementById(id);
+const p2 = n => String(n).padStart(2, '0');
+const renk = id => RENK[(id - 1) % RENK.length];
+
+function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+function sayi(v, d) { return v == null || isNaN(v) ? '–' : F[d].format(v); }
+function guc(w) { if (w == null || isNaN(w)) return ['–', 'W']; return Math.abs(w) >= 1000 ? [F[2].format(w / 1000), 'kW'] : [F[0].format(w), 'W']; }
+function kg(v) { if (v == null || isNaN(v)) return ['–', 'kg CO₂e']; return v >= 1000 ? [F[2].format(v / 1000), 't CO₂e'] : [F[v < 10 ? 2 : 1].format(v), 'kg CO₂e']; }
+function kwh(v) { return [sayi(v, v != null && v < 10 ? 2 : 1), 'kWh']; }
+function deger(node, pair) { node.textContent = pair[0]; node.appendChild(el('small', null, pair[1])); }
+
+/* ---------- İstanbul saatine göre tarih yardımcıları (UTC+3 sabit) ---------- */
+const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+function ist(d) { const o = {}; fmt.formatToParts(d).forEach(x => o[x.type] = x.value); return { y: +o.year, m: +o.month, d: +o.day, h: +o.hour % 24, mi: +o.minute }; }
+function iso(y, m, d, h) { return `${y}-${p2(m)}-${p2(d)}T${p2(h || 0)}:00:00+03:00`; }
+function ayGun(y, m) { return new Date(Date.UTC(y, m, 0)).getUTCDate(); }
+function kaydir(r, a, yon) {
+  if (a === 'hour') { const t = new Date(Date.UTC(r.y, r.m - 1, r.d + yon)); return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate() }; }
+  if (a === 'day') { let m = r.m + yon, y = r.y; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } return { y, m, d: Math.min(r.d, ayGun(y, m)) }; }
+  return { y: r.y + yon, m: r.m, d: Math.min(r.d, ayGun(r.y + yon, r.m)) };
+}
+function donem(a, r) {
+  if (a === 'hour') {
+    const n = kaydir(r, 'hour', 1);
+    return { bas: iso(r.y, r.m, r.d, 0), bit: iso(n.y, n.m, n.d, 0), baslik: `${r.d} ${AY_UZUN[r.m - 1]} ${r.y}`,
+      kovalar: Array.from({ length: 24 }, (_, h) => ({ key: `${r.y}-${r.m}-${r.d}-${h}`, et: p2(h), uzun: `${r.d} ${AY_UZUN[r.m - 1]}, ${p2(h)}:00–${p2((h + 1) % 24)}:00` })) };
+  }
+  if (a === 'day') {
+    const n = kaydir({ y: r.y, m: r.m, d: 1 }, 'day', 1);
+    return { bas: iso(r.y, r.m, 1), bit: iso(n.y, n.m, 1), baslik: `${AY_UZUN[r.m - 1]} ${r.y}`,
+      kovalar: Array.from({ length: ayGun(r.y, r.m) }, (_, i) => ({ key: `${r.y}-${r.m}-${i + 1}`, et: String(i + 1), uzun: `${i + 1} ${AY_UZUN[r.m - 1]} ${r.y}` })) };
+  }
+  return { bas: iso(r.y, 1, 1), bit: iso(r.y + 1, 1, 1), baslik: String(r.y),
+    kovalar: Array.from({ length: 12 }, (_, i) => ({ key: `${r.y}-${i + 1}`, et: AY[i], uzun: `${AY_UZUN[i]} ${r.y}` })) };
+}
+function kovaKey(a, d) { const p = ist(d); return a === 'hour' ? `${p.y}-${p.m}-${p.d}-${p.h}` : a === 'day' ? `${p.y}-${p.m}-${p.d}` : `${p.y}-${p.m}`; }
+function once(t) {
+  if (!t) return 'henüz veri yok';
+  const s = Math.max(0, (Date.now() - new Date(t).getTime()) / 1000);
+  if (s < 90) return 'az önce'; if (s < 3600) return Math.round(s / 60) + ' dk önce';
+  if (s < 86400) return Math.round(s / 3600) + ' saat önce'; return Math.round(s / 86400) + ' gün önce';
+}
+
+/* ---------- Veri kaynağı ---------- */
+async function rpc(fn, body) {
+  const r = await fetch(`${SUPABASE_URL.replace(/\/$/, '')}/rest/v1/rpc/${fn}`, {
+    method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {})
+  });
+  if (!r.ok) throw new Error(`${fn}: ${r.status} ${(await r.text()).slice(0, 160)}`);
+  return r.json();
+}
+const api = {
+  ozet: () => DEMO ? Promise.resolve(demoOzet()) : rpc('ozet'),
+  rapor: (id, a, bas, bit) => DEMO ? Promise.resolve(demoRapor(id, a, bas, bit)) : rpc('rapor', { p_cihaz: id, p_aralik: a, p_baslangic: bas, p_bitis: bit })
+};
+
+/* ---------- DEMO verisi (Supabase bilgisi girilmemişken) ---------- */
+const DS = [{ id: 1, b: 380, a: 300, pf: .93 }, { id: 2, b: 700, a: 1100, pf: .98 }, { id: 3, b: 160, a: 140, pf: .88 }];
+const FAKTOR_DEMO = 0.478;
+function dGuc(s, t) {
+  const p = ist(new Date(t)), saat = p.h + p.mi / 60;
+  const gun = Math.max(0, Math.sin((saat - 6.5) / 13 * Math.PI));
+  const hs = [0, 6].includes(new Date(t + 3 * 3600e3).getUTCDay()) ? .55 : 1;
+  return Math.max(25, s.b * .45 + s.a * gun * hs + 35 * Math.sin(t / 2.7e6 * s.id));
+}
+function dOrt(s, t0, t1, n) { let top = 0, mx = 0; for (let k = 0; k < n; k++) { const g = dGuc(s, t0 + (t1 - t0) * (k + .5) / n); top += g; mx = Math.max(mx, g); } return [top / n, mx * 1.12]; }
+function demoRapor(id, a, bas, bit) {
+  const s = DS.find(x => x.id === id), now = Date.now(), out = [];
+  let t = new Date(bas).getTime(); const son = Math.min(new Date(bit).getTime(), id === 3 ? now - 14 * 60e3 : now);
+  while (t < son) {
+    let nt; const p = ist(new Date(t));
+    if (a === 'hour') nt = t + 3600e3; else if (a === 'day') nt = t + 86400e3; else nt = new Date(iso(p.m === 12 ? p.y + 1 : p.y, p.m === 12 ? 1 : p.m + 1, 1)).getTime();
+    const e = Math.min(nt, son), [o, mx] = dOrt(s, t, e, a === 'hour' ? 6 : a === 'day' ? 24 : 60), sa = (e - t) / 3600e3, v = 229 + id * .6;
+    const k = o * sa / 1000;
+    out.push({ donem: new Date(t).toISOString(), ort_guc: o, max_guc: mx, ort_akim: o / (v * s.pf), max_akim: mx / (v * s.pf), ort_gerilim: v, tuketim_kwh: k, karbon_kg: k * FAKTOR_DEMO, olcum_sayisi: Math.round(sa * 120) });
+    t = nt;
+  }
+  return out;
+}
+function demoOzet() {
+  const now = Date.now(), p = ist(new Date(now)), gb = iso(p.y, p.m, p.d), ab = iso(p.y, p.m, 1), sonr = iso(p.y, p.m, p.d, 23);
+  return DS.map(s => {
+    const t = s.id === 3 ? now - 14 * 60e3 : now, g = dGuc(s, t), v = 229 + s.id * .6;
+    const top = (rs, f) => rs.reduce((x, r) => x + r[f], 0);
+    const gr = demoRapor(s.id, 'hour', gb, sonr), ar = demoRapor(s.id, 'day', ab, iso(p.y, p.m, ayGun(p.y, p.m), 23));
+    return { id: s.id, ad: 'Sensör ' + s.id, konum: null, son_veri: new Date(t).toISOString(), cevrimici: s.id !== 3, gerilim: v, akim: g / (v * s.pf), guc: g, guc_faktoru: s.pf, frekans: 50,
+      bugun_kwh: top(gr, 'tuketim_kwh'), bugun_karbon_kg: top(gr, 'karbon_kg'), ay_kwh: top(ar, 'tuketim_kwh'), ay_karbon_kg: top(ar, 'karbon_kg'), karbon_faktoru: FAKTOR_DEMO };
+  });
+}
+
+/* ---------- Durum ---------- */
+const bugun = ist(new Date());
+const S = { sensorler: [], aralik: 'hour', ref: { y: bugun.y, m: bugun.m, d: bugun.d }, rapor: null, tablo: false, hata: null };
+function sayfa() { const m = location.hash.match(/^#sensor-(\d+)/); return m ? +m[1] : 0; }
+
+/* ---------- Grafik (çubuk) ---------- */
+function niceMax(v) { if (!(v > 0)) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; }
+function eksenYazi(v, mx, kilo) {
+  if (kilo && mx >= 2000) return F[1].format(v / 1000) + ' k';
+  const adim = mx / 4; let d = 0;
+  while (d < 3 && Math.abs(adim * Math.pow(10, d) - Math.round(adim * Math.pow(10, d))) > 1e-6) d++;
+  return F[d].format(v);
+}
+const NS = 'http://www.w3.org/2000/svg';
+function sv(tag, at) { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return e; }
+function cubuk(kap, kovalar, opt) {
+  const svg = sv('svg', { role: 'img', 'aria-label': opt.baslik }); kap.appendChild(svg);
+  const ciz = () => {
+    svg.textContent = '';
+    const W = kap.clientWidth || 600, H = 220, mL = 48, mR = 6, mT = 10, mB = 24, pw = W - mL - mR, ph = H - mT - mB;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const vals = kovalar.map(opt.deger), mx = niceMax(Math.max(0, ...vals.filter(v => v != null)) * 1.08);
+    for (let g = 0; g <= 4; g++) {
+      const yv = mx * g / 4, y = mT + ph - ph * g / 4;
+      svg.appendChild(sv('line', { x1: mL, x2: mL + pw, y1: y, y2: y, stroke: g ? 'var(--grid)' : 'var(--border)', 'stroke-width': 1 }));
+      const t = sv('text', { x: mL - 6, y: y + 4, 'text-anchor': 'end', class: 'ax' }); t.textContent = eksenYazi(yv, mx, opt.kilo); svg.appendChild(t);
+    }
+    const n = kovalar.length, bw = pw / n, adim = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(pw / 30))));
+    kovalar.forEach((k, i) => {
+      const v = vals[i], x = mL + i * bw;
+      if (v != null && v > 0) {
+        const h = Math.max(1, v / mx * ph), w = Math.max(1, bw - 2), y = mT + ph - h, r = Math.min(4, w / 2, h);
+        svg.appendChild(sv('path', { d: `M${x + 1},${mT + ph}V${y + r}Q${x + 1},${y} ${x + 1 + r},${y}H${x + 1 + w - r}Q${x + 1 + w},${y} ${x + 1 + w},${y + r}V${mT + ph}Z`, fill: opt.renk }));
+      }
+      if (i % adim === 0) { const t = sv('text', { x: x + bw / 2, y: H - 7, 'text-anchor': 'middle', class: 'ax' }); t.textContent = k.et; svg.appendChild(t); }
+      const hit = sv('rect', { x, y: mT, width: bw, height: ph, fill: 'transparent', tabindex: -1 });
+      const goster = ev => {
+        const tip = $('tip'); tip.textContent = '';
+        tip.appendChild(el('div', 't', k.uzun));
+        const b = el('b', null, v == null ? 'Veri yok' : opt.yazi(v)); tip.appendChild(b);
+        if (v != null && opt.ek) opt.ek(k).forEach(s => tip.appendChild(el('div', null, s)));
+        tip.style.display = 'block';
+        const px = ev.clientX, py = ev.clientY, tw = tip.offsetWidth;
+        tip.style.left = Math.min(window.innerWidth - tw - 8, Math.max(8, px + 12)) + 'px';
+        tip.style.top = Math.max(8, py - tip.offsetHeight - 12) + 'px';
+      };
+      hit.addEventListener('pointermove', goster); hit.addEventListener('pointerdown', goster);
+      hit.addEventListener('pointerleave', () => $('tip').style.display = 'none');
+      svg.appendChild(hit);
+    });
+  };
+  ciz(); kap._ciz = ciz;
+}
+window.addEventListener('resize', () => document.querySelectorAll('.cz').forEach(k => k._ciz && k._ciz()));
+document.addEventListener('scroll', () => $('tip').style.display = 'none', { passive: true });
+
+/* ---------- Ortak parçalar ---------- */
+function durum(s) {
+  const d = el('span', 'st ' + (s.cevrimici ? 'ok' : 'no'));
+  d.appendChild(el('i', null, s.cevrimici ? '●' : '✕'));
+  d.appendChild(document.createTextNode(s.cevrimici ? 'Çevrimiçi' : (s.son_veri ? 'Çevrimdışı · son veri ' + once(s.son_veri) : 'Henüz veri yok')));
+  return d;
+}
+function kutu(etiket, pair) { const t = el('div', 'tile'); t.appendChild(el('div', 'l', etiket)); const v = el('div', 'v'); deger(v, pair); t.appendChild(v); return t; }
+function navCiz() {
+  const nav = $('nav'), aktif = sayfa(); nav.textContent = '';
+  const a0 = el('a', aktif ? '' : 'on', 'Genel bakış'); a0.href = '#genel'; nav.appendChild(a0);
+  S.sensorler.forEach(s => { const a = el('a', aktif === s.id ? 'on' : ''); a.href = '#sensor-' + s.id; const k = el('span', 'key'); k.style.background = renk(s.id); a.appendChild(k); a.appendChild(document.createTextNode(s.ad)); nav.appendChild(a); });
+}
+
+/* ---------- Genel bakış ---------- */
+function genelCiz() {
+  const app = $('app'); app.textContent = '';
+  const ss = S.sensorler, top = f => ss.reduce((x, s) => x + (Number(s[f]) || 0), 0);
+  const tl = el('section', 'tiles');
+  tl.appendChild(kutu('Şu an toplam güç', guc(ss.filter(s => s.cevrimici).reduce((x, s) => x + (Number(s.guc) || 0), 0))));
+  tl.appendChild(kutu('Bugün toplam tüketim', kwh(top('bugun_kwh'))));
+  tl.appendChild(kutu('Bugün karbon ayak izi', kg(top('bugun_karbon_kg'))));
+  tl.appendChild(kutu('Bu ay karbon ayak izi', kg(top('ay_karbon_kg'))));
+  app.appendChild(tl);
+
+  const cs = el('section', 'cards');
+  ss.forEach(s => {
+    const c = el('article', 'card');
+    const h = el('div', 'ch'); const k = el('span', 'key'); k.style.background = renk(s.id); h.appendChild(k); h.appendChild(el('h2', null, s.ad)); h.appendChild(durum(s)); c.appendChild(h);
+    const hv = el('div'); hv.appendChild(el('div', 'hl', 'Anlık güç')); const hh = el('div', 'hero'); deger(hh, guc(s.cevrimici ? Number(s.guc) : null)); hv.appendChild(hh); c.appendChild(hv);
+    const dl = el('dl');
+    [['Akım', s.cevrimici ? sayi(s.akim, 2) : '–', 'A'], ['Gerilim', s.cevrimici ? sayi(s.gerilim, 1) : '–', 'V'], ['Güç faktörü', s.cevrimici ? sayi(s.guc_faktoru, 2) : '–', '']].forEach(x => {
+      const w = el('div'); w.appendChild(el('dt', null, x[0])); const dd = el('dd', null, x[1]); if (x[2] && x[1] !== '–') dd.appendChild(el('small', null, x[2])); w.appendChild(dd); dl.appendChild(w);
+    });
+    c.appendChild(dl);
+    const sp = el('div', 'split');
+    [['Bugün', s.bugun_kwh, s.bugun_karbon_kg], ['Bu ay', s.ay_kwh, s.ay_karbon_kg]].forEach(x => {
+      const w = el('div'); w.appendChild(el('div', 'hl', x[0]));
+      const a = el('div'); a.style.fontWeight = '600'; deger(a, kwh(Number(x[1]))); w.appendChild(a);
+      const b = el('div'); b.style.fontWeight = '600'; deger(b, kg(Number(x[2]))); w.appendChild(b);
+      sp.appendChild(w);
+    });
+    c.appendChild(sp);
+    const a = el('a', 'btn', 'Raporu aç →'); a.href = '#sensor-' + s.id; c.appendChild(a);
+    cs.appendChild(c);
+  });
+  app.appendChild(cs);
+  if (!ss.length) { const m = el('div', 'msg', 'Henüz kayıtlı sensör yok. Kartlar internete bağlanıp ilk ölçümü gönderdiğinde burada Sensör 1, 2, 3 olarak görünecek.'); app.appendChild(m); return; }
+
+  const p = el('section', 'panel'); p.appendChild(el('h3', null, 'Bu ay karbon ayak izi, sensörlere göre')); p.appendChild(el('div', 'hl', 'kg CO₂e'));
+  const kap = el('div', 'cz'); p.appendChild(kap); app.appendChild(p);
+  const kov = ss.map(s => ({ et: s.ad, uzun: s.ad + ' · bu ay', s }));
+  kap.style.maxWidth = Math.max(260, ss.length * 150) + 'px';
+  cubukRenkli(kap, kov);
+}
+function cubukRenkli(kap, kov) {   // her sensör kendi renginde
+  const svg = sv('svg', { role: 'img', 'aria-label': 'Bu ay karbon ayak izi' }); kap.appendChild(svg);
+  const ciz = () => {
+    svg.textContent = '';
+    const W = kap.clientWidth || 400, H = 200, mL = 48, mT = 18, mB = 24, pw = W - mL - 6, ph = H - mT - mB;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.style.height = H + 'px';
+    const vals = kov.map(k => Number(k.s.ay_karbon_kg) || 0), mx = niceMax(Math.max(...vals) * 1.12);
+    for (let g = 0; g <= 4; g++) { const y = mT + ph - ph * g / 4; svg.appendChild(sv('line', { x1: mL, x2: mL + pw, y1: y, y2: y, stroke: g ? 'var(--grid)' : 'var(--border)' })); const t = sv('text', { x: mL - 6, y: y + 4, 'text-anchor': 'end', class: 'ax' }); t.textContent = eksenYazi(mx * g / 4, mx); svg.appendChild(t); }
+    const bw = pw / kov.length;
+    kov.forEach((k, i) => {
+      const v = vals[i], w = Math.min(64, bw * .6), x = mL + i * bw + (bw - w) / 2, h = Math.max(v > 0 ? 1 : 0, v / mx * ph), y = mT + ph - h, r = Math.min(4, h);
+      if (h > 0) svg.appendChild(sv('path', { d: `M${x},${mT + ph}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${mT + ph}Z`, fill: renk(k.s.id) }));
+      const lv = sv('text', { x: x + w / 2, y: y - 5, 'text-anchor': 'middle', class: 'ax' }); lv.style.fill = 'var(--text-primary)'; lv.textContent = kg(v).join(' '); svg.appendChild(lv);
+      const t = sv('text', { x: x + w / 2, y: H - 7, 'text-anchor': 'middle', class: 'ax' }); t.textContent = k.et; svg.appendChild(t);
+    });
+  };
+  ciz(); kap._ciz = ciz;
+}
+
+/* ---------- Sensör raporu ---------- */
+function sensorCiz(id) {
+  const s = S.sensorler.find(x => x.id === id), app = $('app'); app.textContent = '';
+  if (!s) { app.appendChild(el('div', 'msg', 'Bu sensör bulunamadı.')); return; }
+  const h = el('div', 'sh'); const k = el('span', 'key'); k.style.background = renk(id); k.style.width = '18px'; h.appendChild(k); h.appendChild(el('h2', null, s.ad));
+  if (s.konum) h.appendChild(el('span', 'hl', s.konum)); h.appendChild(durum(s)); app.appendChild(h);
+
+  const an = el('section', 'tiles');
+  an.appendChild(kutu('Anlık güç', guc(s.cevrimici ? Number(s.guc) : null)));
+  an.appendChild(kutu('Anlık akım', [s.cevrimici ? sayi(s.akim, 2) : '–', 'A']));
+  an.appendChild(kutu('Gerilim', [s.cevrimici ? sayi(s.gerilim, 1) : '–', 'V']));
+  an.appendChild(kutu('Güç faktörü', [s.cevrimici ? sayi(s.guc_faktoru, 2) : '–', '']));
+  app.appendChild(an);
+
+  // filtreler
+  const fl = el('div', 'filters'), seg = el('div', 'seg');
+  ['hour', 'day', 'month'].forEach(a => { const b = el('button', S.aralik === a ? 'on' : '', ARALIK_AD[a]); b.onclick = () => { S.aralik = a; raporYukle(); }; seg.appendChild(b); });
+  fl.appendChild(seg);
+  const D = donem(S.aralik, S.ref), per = el('div', 'per');
+  const geri = el('button', null, '‹'); geri.title = 'Önceki'; geri.onclick = () => { S.ref = kaydir(S.ref, S.aralik, -1); raporYukle(); };
+  const ileri = el('button', null, '›'); ileri.title = 'Sonraki'; ileri.onclick = () => { S.ref = kaydir(S.ref, S.aralik, 1); raporYukle(); };
+  ileri.disabled = new Date(D.bit).getTime() > Date.now();
+  per.appendChild(geri); per.appendChild(el('span', null, D.baslik)); per.appendChild(ileri); fl.appendChild(per);
+  const di = el('input'); di.type = 'date'; di.value = `${S.ref.y}-${p2(S.ref.m)}-${p2(S.ref.d)}`; di.max = `${bugun.y}-${p2(bugun.m)}-${p2(bugun.d)}`;
+  di.onchange = () => { const [y, m, d] = di.value.split('-').map(Number); if (y) { S.ref = { y, m, d }; raporYukle(); } };
+  fl.appendChild(di); app.appendChild(fl);
+
+  const R = S.rapor, kov = D.kovalar.map(k => ({ ...k, r: R ? R.get(k.key) : null }));
+  const rs = kov.filter(k => k.r).map(k => k.r);
+  const tk = rs.reduce((x, r) => x + Number(r.tuketim_kwh), 0), tc = rs.reduce((x, r) => x + Number(r.karbon_kg), 0);
+  const n = rs.reduce((x, r) => x + r.olcum_sayisi, 0), og = n ? rs.reduce((x, r) => x + r.ort_guc * r.olcum_sayisi, 0) / n : null;
+  const mg = rs.length ? Math.max(...rs.map(r => r.max_guc)) : null;
+  const ot = el('section', 'tiles');
+  ot.appendChild(kutu('Toplam tüketim', kwh(rs.length ? tk : null)));
+  ot.appendChild(kutu('Karbon ayak izi', kg(rs.length ? tc : null)));
+  ot.appendChild(kutu('Ortalama güç', guc(og)));
+  ot.appendChild(kutu('En yüksek güç', guc(mg)));
+  app.appendChild(ot);
+
+  if (S.hata) { app.appendChild(el('div', 'msg', 'Rapor alınamadı: ' + S.hata)); return; }
+  if (!R) { app.appendChild(el('div', 'msg', 'Rapor yükleniyor…')); return; }
+
+  const birim = { hour: 'saat', day: 'gün', month: 'ay' }[S.aralik];
+  const gr = el('section', 'charts'), C = renk(id);
+  const grafikler = [
+    { baslik: 'Güç', alt: `W · her ${birim} için ortalama`, deger: k => k.r ? k.r.ort_guc : null, yazi: v => guc(v).join(' '), kilo: true, ek: k => ['En yüksek: ' + guc(k.r.max_guc).join(' ')] },
+    { baslik: 'Akım', alt: `A · her ${birim} için ortalama`, deger: k => k.r ? k.r.ort_akim : null, yazi: v => sayi(v, 2) + ' A', ek: k => ['En yüksek: ' + sayi(k.r.max_akim, 2) + ' A', 'Gerilim: ' + sayi(k.r.ort_gerilim, 1) + ' V'] },
+    { baslik: 'Enerji tüketimi', alt: `kWh · her ${birim}`, deger: k => k.r ? Number(k.r.tuketim_kwh) : null, yazi: v => kwh(v).join(' '), },
+    { baslik: 'Karbon ayak izi', alt: `kg CO₂e · her ${birim}`, deger: k => k.r ? Number(k.r.karbon_kg) : null, yazi: v => kg(v).join(' '), }
+  ];
+  grafikler.forEach(g => {
+    const p = el('div', 'panel'); p.appendChild(el('h3', null, g.baslik)); p.appendChild(el('div', 'hl', g.alt));
+    const kap = el('div', 'cz'); p.appendChild(kap); gr.appendChild(p);
+    requestAnimationFrame(() => cubuk(kap, kov, { ...g, renk: C }));
+  });
+  app.appendChild(gr);
+
+  const tb = el('button', 'btn', S.tablo ? 'Tabloyu gizle' : 'Değerleri tablo olarak göster'); tb.style.margin = '12px 0'; tb.style.width = '100%';
+  tb.onclick = () => { S.tablo = !S.tablo; sensorCiz(id); }; app.appendChild(tb);
+  if (S.tablo) {
+    const w = el('div', 'panel tw'), t = el('table'), hr = el('tr');
+    ['Dönem', 'Ort. güç (W)', 'En yüksek güç (W)', 'Ort. akım (A)', 'Ort. gerilim (V)', 'Tüketim (kWh)', 'Karbon (kg CO₂e)'].forEach(x => hr.appendChild(el('th', null, x)));
+    t.appendChild(hr);
+    kov.filter(k => k.r).forEach(k => {
+      const r = k.r, tr = el('tr');
+      [k.uzun, sayi(r.ort_guc, 0), sayi(r.max_guc, 0), sayi(r.ort_akim, 2), sayi(r.ort_gerilim, 1), sayi(Number(r.tuketim_kwh), 3), sayi(Number(r.karbon_kg), 3)].forEach(x => tr.appendChild(el('td', null, x)));
+      t.appendChild(tr);
+    });
+    w.appendChild(t); app.appendChild(w);
+  }
+}
+
+async function raporYukle(sessiz) {
+  const id = sayfa(); if (!id) return;
+  if (!sessiz) { S.rapor = null; S.hata = null; sensorCiz(id); }
+  const D = donem(S.aralik, S.ref), ist0 = { a: S.aralik, ref: { ...S.ref } };
+  try {
+    const rows = await api.rapor(id, S.aralik, D.bas, D.bit);
+    if (ist0.a !== S.aralik || ist0.ref.y !== S.ref.y || ist0.ref.m !== S.ref.m || ist0.ref.d !== S.ref.d || sayfa() !== id) return;
+    const m = new Map(); rows.forEach(r => { ['ort_guc', 'max_guc', 'ort_akim', 'max_akim', 'ort_gerilim'].forEach(f => r[f] = r[f] == null ? null : Number(r[f])); m.set(kovaKey(S.aralik, new Date(r.donem)), r); });
+    S.rapor = m;
+  } catch (e) { S.hata = e.message; }
+  sensorCiz(id);
+}
+
+/* ---------- Genel akış ---------- */
+async function ozetYukle() {
+  try {
+    S.sensorler = (await api.ozet()).map(s => ({ ...s, id: Number(s.id), cevrimici: !!s.cevrimici }));
+    $('sub').textContent = 'Son güncelleme ' + new Date().toLocaleTimeString('tr-TR', { timeZone: TZ }) + ' · sayfa her dakika kendini yeniler';
+    const f = S.sensorler.length ? Number(S.sensorler[0].karbon_faktoru) : FAKTOR_DEMO;
+    $('foot').textContent = `Karbon ayak izi = tüketilen elektrik (kWh) × ${F[3].format(f)} kg CO₂e/kWh. Katsayı: T.C. Enerji ve Tabii Kaynaklar Bakanlığı, Türkiye 2022 dağıtım hattından bağlı tüketim noktası emisyon faktörü. Tüketim, PZEM'in enerji sayacındaki artıştan hesaplanır; saatler Türkiye saatidir.`;
+    return true;
+  } catch (e) {
+    $('app').textContent = ''; $('app').appendChild(el('div', 'msg', 'Veritabanına ulaşılamadı: ' + e.message));
+    $('sub').textContent = 'Bağlantı hatası';
+    return false;
+  }
+}
+async function goster(raporDa) {
+  navCiz();
+  const id = sayfa();
+  if (!id) { genelCiz(); return; }
+  if (raporDa) await raporYukle(); else sensorCiz(id);
+}
+window.addEventListener('hashchange', () => { S.tablo = false; goster(true); window.scrollTo(0, 0); });
+
+(async () => {
+  $('badge').textContent = DEMO ? 'DEMO · örnek veri' : 'Canlı';
+  if (DEMO) $('badge').style.borderColor = 'var(--s4)';
+  if (await ozetYukle()) await goster(true);
+  setInterval(async () => {
+    if (!(await ozetYukle())) return;
+    const id = sayfa(), D = donem(S.aralik, S.ref), simdiIcinde = new Date(D.bit).getTime() > Date.now();
+    if (id && simdiIcinde) { navCiz(); await raporYukle(true); } else await goster(false);
+  }, 60000);
+})();
+})();
+</script>
+</body>
+</html>
